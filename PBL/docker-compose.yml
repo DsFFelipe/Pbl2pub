@@ -1,0 +1,139 @@
+version: '3.8'
+
+networks:
+  ormuz_network:
+    driver: overlay
+    attachable: true
+
+services:
+  # --- BROKERS ---
+  sector-a:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: broker
+    container_name: sector-a
+    environment:
+      - SECTOR_ID=Setor-A
+      - PORT=:8080
+      - PEERS=Setor-B=${IP_B}:${PORT_B},Setor-C=${IP_C}:${PORT_C}
+      - ACTIVE_POOL=2
+      - DRONES_TARGETS=${IP_A}:${PORT_DRONE1},${IP_B}:${PORT_DRONE2}
+    ports:
+      - "${PORT_A}:8080"
+    networks:
+      - ormuz_network
+
+  sector-b:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: broker
+    container_name: sector-b
+    environment:
+      - SECTOR_ID=Setor-B
+      - PORT=:8080
+      - PEERS=Setor-A=${IP_A}:${PORT_A},Setor-C=${IP_C}:${PORT_C}
+      - ACTIVE_POOL=2
+      - DRONES_TARGETS=${IP_A}:${PORT_DRONE1},${IP_B}:${PORT_DRONE2}
+    ports:
+      - "${PORT_B}:8080"
+    networks:
+      - ormuz_network
+
+  sector-c:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: broker
+    container_name: sector-c
+    environment:
+      - SECTOR_ID=Setor-C
+      - PORT=:8080
+      - PEERS=Setor-A=${IP_A}:${PORT_A},Setor-B=${IP_B}:${PORT_B}
+      - ACTIVE_POOL=2
+      - DRONES_TARGETS=${IP_A}:${PORT_DRONE1},${IP_B}:${PORT_DRONE2}
+    ports:
+      - "${PORT_C}:8080"
+    networks:
+      - ormuz_network
+
+  # --- DRONES ---
+  drone-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: drone
+    container_name: drone-1
+    environment:
+      - DRONE_ID=Drone-1
+      - PORT=:9090
+    ports:
+      - "${PORT_DRONE1}:9090"
+    networks:
+      - ormuz_network
+
+  drone-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: drone
+    container_name: drone-2
+    environment:
+      - DRONE_ID=Drone-2
+      - PORT=:9090
+    ports:
+      - "${PORT_DRONE2}:9090"
+    networks:
+      - ormuz_network
+
+  # --- SENSORES ---
+  sensor-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: sensor
+    container_name: sensor-1
+    environment:
+      - BROKER_TARGET=${IP_A}:${PORT_A}
+      - SECTOR_ID=Setor-A
+    depends_on:
+      - sector-a
+    networks:
+      - ormuz_network
+
+  sensor-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: sensor
+    container_name: sensor-2
+    environment:
+      - BROKER_TARGET=${IP_B}:${PORT_B}
+      - SECTOR_ID=Setor-B
+    depends_on:
+      - sector-b
+    networks:
+      - ormuz_network
+
+  sensor-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_TYPE: sensor
+    container_name: sensor-3
+    environment:
+      - BROKER_TARGET=${IP_C}:${PORT_C}
+      - SECTOR_ID=Setor-C
+    depends_on:
+      - sector-c
+    networks:
+      - ormuz_network
